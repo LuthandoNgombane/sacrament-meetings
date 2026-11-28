@@ -3,12 +3,18 @@
 import { revalidatePath } from 'next/cache';
 import { notFound, redirect } from 'next/navigation';
 import { z } from 'zod';
+import { auth } from '@/auth';
 import {
   addMeeting,
   deleteMeeting as deleteMeetingFromDb,
   updateMeeting as updateMeetingInDb,
   type MeetingFormData,
 } from './meetings-db';
+
+async function requireBishopricSession() {
+  const session = await auth();
+  if (!session?.user) redirect('/login');
+}
 
 const requiredText = z.string().trim().min(1, 'This field is required.');
 
@@ -70,6 +76,8 @@ export async function createMeeting(
   _prevState: MeetingFormState,
   formData: FormData,
 ): Promise<MeetingFormState> {
+  await requireBishopricSession();
+
   const parsed = MeetingFormSchema.safeParse(Object.fromEntries(formData));
 
   if (!parsed.success) {
@@ -95,6 +103,8 @@ export async function updateMeeting(
   _prevState: MeetingFormState,
   formData: FormData,
 ): Promise<MeetingFormState> {
+  await requireBishopricSession();
+
   if (!Number.isSafeInteger(id) || id < 1) notFound();
 
   const parsed = MeetingFormSchema.safeParse(Object.fromEntries(formData));
@@ -124,6 +134,8 @@ export async function updateMeeting(
 
 
 export async function deleteMeeting(id: number) {
+  await requireBishopricSession();
+
   if (!Number.isSafeInteger(id) || id < 1) {
     throw new Error('Invalid meeting ID.');
   }
